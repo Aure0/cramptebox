@@ -1,0 +1,8 @@
+{
+  "name": "Cramptebox",
+  "description": "Track, rate, review, and organize movies, TV series, and books in one fast, unified personal media journal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

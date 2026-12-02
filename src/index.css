@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Default Theme: Emerald Cinema */
+    --bg-canvas: #090c11;
+    --bg-surface: #10151e;
+    --bg-surface-elevated: #161d29;
+    --bg-inset: #0b0f16;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.26);
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --accent: #10b981;
+    --accent-hover: #34d399;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent-border: rgba(16, 185, 129, 0.42);
+    --accent-contrast: #03150e;
+  }
+
+  /* Theme: Emerald Cinema (Matrix / Vista Aurora) */
+  .bg-theme-matrix-green,
+  .bg-theme-vista-aurora,
+  .bg-theme-natural-tones {
+    --bg-canvas: #090c11;
+    --bg-surface: #10151e;
+    --bg-surface-elevated: #161d29;
+    --bg-inset: #0b0f16;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.26);
+    --accent: #10b981;
+    --accent-hover: #34d399;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent-border: rgba(16, 185, 129, 0.42);
+    --accent-contrast: #03150e;
+  }
+
+  /* Theme: Arctic Cyan */
+  .bg-theme-cyber-cyan,
+  .bg-theme-aero-cyan,
+  .bg-theme-win7-harmony {
+    --bg-canvas: #070b12;
+    --bg-surface: #0e1522;
+    --bg-surface-elevated: #141f31;
+    --bg-inset: #090e18;
+    --border-subtle: rgba(125, 211, 252, 0.14);
+    --border-strong: rgba(125, 211, 252, 0.28);
+    --accent: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-border: rgba(56, 189, 248, 0.42);
+    --accent-contrast: #04131d;
+  }
+
+  /* Theme: Amber Projector */
+  .bg-theme-amber-crt,
+  .bg-theme-frutiger-aqua {
+    --bg-canvas: #0d0a08;
+    --bg-surface: #17120e;
+    --bg-surface-elevated: #211a14;
+    --bg-inset: #100c09;
+    --border-subtle: rgba(251, 191, 36, 0.14);
+    --border-strong: rgba(251, 191, 36, 0.28);
+    --accent: #f59e0b;
+    --accent-hover: #fbbf24;
+    --accent-soft: rgba(245, 158, 11, 0.14);
+    --accent-border: rgba(245, 158, 11, 0.44);
+    --accent-contrast: #1a0f02;
+  }
+
+  /* Theme: Monochrome Silver */
+  .bg-theme-monochrome-stark,
+  .bg-theme-vista-ultimate {
+    --bg-canvas: #09090b;
+    --bg-surface: #121215;
+    --bg-surface-elevated: #1b1b20;
+    --bg-inset: #0d0d10;
+    --border-subtle: rgba(228, 228, 231, 0.13);
+    --border-strong: rgba(228, 228, 231, 0.28);
+    --accent: #e4e4e7;
+    --accent-hover: #ffffff;
+    --accent-soft: rgba(228, 228, 231, 0.12);
+    --accent-border: rgba(228, 228, 231, 0.36);
+    --accent-contrast: #09090b;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    width: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Accessible focus ring across all interactive elements */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Tabular numerals for data alignment */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Unified Surface & Accent Utilities */
+.cb-canvas {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.cb-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+}
+
+.cb-panel-elevated {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+}
+
+.cb-inset {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.375rem;
+}
+
+.cb-accent-text {
+  color: var(--accent);
+}
+
+.cb-accent-soft {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+/* Modal / Window Frame (keeps backwards compatibility with term-window) */
+.term-window {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.625rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.term-titlebar {
+  background-color: var(--bg-inset);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+/* Unified Buttons */
+.btn-term {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  font-weight: 600;
+  padding: 0.45rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-term:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.btn-term-primary {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  border: 1px solid var(--accent);
+  font-weight: 700;
+}
+
+.btn-term-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-contrast);
+}
+
+/* Unified Inputs */
+.input-term {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.375rem;
+  color: var(--text-primary);
+  padding: 0.5rem 0.75rem;
+  outline: none;
+  width: 100%;
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.input-term::placeholder {
+  color: var(--text-muted);
+}
+
+.input-term:focus {
+  border-color: var(--accent);
+}
+
+/* Subtle Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Reduced Motion Compliance */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
