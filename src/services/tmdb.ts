@@ -348,7 +348,10 @@ export function mapTmdbToMediaItem(item: any, explicitType?: MediaType): MediaIt
     genres.push(type === 'movie' ? 'Cinema' : 'Television');
   }
 
-  const voteAvg = item.vote_average ? Math.round((item.vote_average / 2) * 10) / 10 : 4.0;
+  const voteAvg =
+    item.vote_average && (item.vote_count === undefined || item.vote_count > 0)
+      ? Math.round((item.vote_average / 2) * 10) / 10
+      : 0;
 
   // Directors / Creators
   let director: string | undefined;
@@ -605,14 +608,77 @@ export async function fetchTrending(page = 1): Promise<MediaItem[]> {
 }
 
 /**
+ * Map UI sort keys to accurate TMDB /discover parameters for movies or TV series.
+ * - Filters out unreleased upcoming promos when browsing Popular / Top Rated / Most Reviewed
+ * - Enforces strong vote_count thresholds for Highest Rated to eliminate low-vote 5.0 flukes
+ */
+function buildDiscoverSortParams(
+  mediaKind: 'movie' | 'tv',
+  sortBy: string
+): Record<string, string | number | undefined> {
+  const today = new Date().toISOString().split('T')[0];
+  const dateField = mediaKind === 'movie' ? 'primary_release_date' : 'first_air_date';
+
+  if (sortBy === 'vote_average.desc') {
+    return {
+      sort_by: 'vote_average.desc',
+      'vote_count.gte': mediaKind === 'movie' ? 500 : 250,
+      [`${dateField}.lte`]: today,
+    };
+  }
+
+  if (sortBy === 'vote_count.desc') {
+    return {
+      sort_by: 'vote_count.desc',
+      'vote_count.gte': mediaKind === 'movie' ? 100 : 50,
+      [`${dateField}.lte`]: today,
+    };
+  }
+
+  if (sortBy === 'primary_release_date.desc') {
+    return {
+      sort_by: mediaKind === 'movie' ? 'primary_release_date.desc' : 'first_air_date.desc',
+      'vote_count.gte': mediaKind === 'movie' ? 20 : 10,
+      [`${dateField}.lte`]: today,
+    };
+  }
+
+  if (sortBy === 'title.asc') {
+    return {
+      sort_by: mediaKind === 'movie' ? 'title.asc' : 'name.asc',
+      'vote_count.gte': mediaKind === 'movie' ? 100 : 50,
+      [`${dateField}.lte`]: today,
+    };
+  }
+
+  // Default: Popular (released titles with real engagement, not unreleased promos)
+  return {
+    sort_by: 'popularity.desc',
+    'vote_count.gte': mediaKind === 'movie' ? 50 : 25,
+    [`${dateField}.lte`]: today,
+  };
+}
+
+/**
  * Discover Movies with pagination and filtering
  */
-export async function fetchMovies(page = 1, genreId?: number, sortBy = 'popularity.desc'): Promise<{ items: MediaItem[]; totalPages: number }> {
+export async function fetchMovies(
+  page = 1,
+  genreId?: number,
+  sortBy = 'trending'
+): Promise<{ items: MediaItem[]; totalPages: number }> {
   try {
+    if (sortBy === 'trending' && !genreId) {
+      const data = await tmdbFetchJson('/trending/movie/week', { page });
+      if (!data) return { items: [], totalPages: 1 };
+      const items = (data.results || []).map((item: any) => mapTmdbToMediaItem(item, 'movie'));
+      return { items, totalPages: Math.min(data.total_pages || 1, 500) };
+    }
+
+    const sortParams = buildDiscoverSortParams('movie', sortBy);
     const data = await tmdbFetchJson('/discover/movie', {
-      sort_by: sortBy,
+      ...sortParams,
       page,
-      'vote_count.gte': 20,
       with_genres: genreId,
     });
     if (!data) return { items: [], totalPages: 1 };
@@ -626,12 +692,23 @@ export async function fetchMovies(page = 1, genreId?: number, sortBy = 'populari
 /**
  * Discover TV Series with pagination and filtering
  */
-export async function fetchSeries(page = 1, genreId?: number, sortBy = 'popularity.desc'): Promise<{ items: MediaItem[]; totalPages: number }> {
+export async function fetchSeries(
+  page = 1,
+  genreId?: number,
+  sortBy = 'trending'
+): Promise<{ items: MediaItem[]; totalPages: number }> {
   try {
+    if (sortBy === 'trending' && !genreId) {
+      const data = await tmdbFetchJson('/trending/tv/week', { page });
+      if (!data) return { items: [], totalPages: 1 };
+      const items = (data.results || []).map((item: any) => mapTmdbToMediaItem(item, 'series'));
+      return { items, totalPages: Math.min(data.total_pages || 1, 500) };
+    }
+
+    const sortParams = buildDiscoverSortParams('tv', sortBy);
     const data = await tmdbFetchJson('/discover/tv', {
-      sort_by: sortBy,
+      ...sortParams,
       page,
-      'vote_count.gte': 10,
       with_genres: genreId,
     });
     if (!data) return { items: [], totalPages: 1 };
@@ -649,7 +726,7 @@ export async function fetchMediaByTags(
   tags: string[],
   page = 1,
   typeFilter: 'all' | 'movie' | 'series' = 'all',
-  sortBy = 'popularity.desc'
+  sortBy = 'trending'
 ): Promise<{ items: MediaItem[]; totalPages: number }> {
   if (!tags || tags.length === 0) {
     if (typeFilter === 'series') return fetchSeries(page, undefined, sortBy);
@@ -675,11 +752,14 @@ export async function fetchMediaByTags(
 
     // 1. Discover Movies matching tags
     if (typeFilter === 'all' || typeFilter === 'movie') {
+      const baseParams = buildDiscoverSortParams('movie', sortBy);
       const movieParams: Record<string, string | number | undefined> = {
-        sort_by: sortBy,
+        ...baseParams,
         page,
-        'vote_count.gte': tags.includes('Blockbuster') ? 1000 : 10,
       };
+      if (tags.includes('Blockbuster')) {
+        movieParams['vote_count.gte'] = 1000;
+      }
       if (genreIds.length > 0) {
         movieParams.with_genres = genreIds.join(',');
       }
@@ -690,7 +770,7 @@ export async function fetchMediaByTags(
         movieParams['primary_release_date.lte'] = '1995-12-31';
       }
 
-      const data = await tmdbFetchJson('/discover/movie', movieParams).catch(() => null);
+      const data = await tmdbFetchJson('/discover/movie', movieParams);
       if (data) {
         totalPages = Math.max(totalPages, Math.min(data.total_pages || 1, 100));
         const movieItems = (data.results || []).map((item: any) => mapTmdbToMediaItem(item, 'movie'));
@@ -700,10 +780,10 @@ export async function fetchMediaByTags(
 
     // 2. Discover TV Series matching tags
     if (typeFilter === 'all' || typeFilter === 'series') {
+      const baseParams = buildDiscoverSortParams('tv', sortBy);
       const tvParams: Record<string, string | number | undefined> = {
-        sort_by: sortBy,
+        ...baseParams,
         page,
-        'vote_count.gte': 5,
       };
       if (genreIds.length > 0) {
         const tvGenreIds = genreIds.map((id) => {
@@ -717,7 +797,7 @@ export async function fetchMediaByTags(
         tvParams.with_keywords = keywordIds.join(',');
       }
 
-      const data = await tmdbFetchJson('/discover/tv', tvParams).catch(() => null);
+      const data = await tmdbFetchJson('/discover/tv', tvParams);
       if (data) {
         totalPages = Math.max(totalPages, Math.min(data.total_pages || 1, 100));
         const tvItems = (data.results || []).map((item: any) => mapTmdbToMediaItem(item, 'series'));
@@ -733,15 +813,10 @@ export async function fetchMediaByTags(
       }
     }
 
-    // Deduplicate items and sort by popularity / vote count descending
-    const uniqueItems = items
-      .filter((item, index, self) => self.findIndex((i) => i.id === item.id) === index)
-      .sort((a, b) => {
-        const popA = a.popularity ?? a.voteCount ?? 0;
-        const popB = b.popularity ?? b.voteCount ?? 0;
-        if (popB !== popA) return popB - popA;
-        return (b.voteCount || 0) - (a.voteCount || 0);
-      });
+    // Deduplicate items
+    const uniqueItems = items.filter(
+      (item, index, self) => self.findIndex((i) => i.id === item.id) === index
+    );
 
     return { items: uniqueItems, totalPages };
   } catch {

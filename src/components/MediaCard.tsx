@@ -98,7 +98,10 @@ export const MediaCard: React.FC<MediaCardProps> = React.memo(
             <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-xs z-10 pointer-events-none">
               <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-semibold text-amber-300">
                 <Star size={11} className="fill-amber-400 text-amber-400" />
-                {media.averageRating.toFixed(1)}
+                <span>
+                  {media.averageRating.toFixed(1)}
+                  <span className="text-[9px] text-amber-300/70 font-normal">/5</span>
+                </span>
               </span>
               <span className="text-[10px] font-medium text-slate-300/90">
                 {typeLabel}

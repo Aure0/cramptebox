@@ -30,7 +30,7 @@ const DEFAULT_FILTERS: SearchFilterState = {
   selectedGenre: 'all',
   minRating: 0,
   releaseEra: 'all',
-  sortBy: 'popularity.desc',
+  sortBy: 'trending',
 };
 
 export const CatalogView: React.FC<CatalogViewProps> = ({
@@ -174,21 +174,44 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           });
         }
 
-        list = [...list].sort((a, b) => {
-          if (filterState.sortBy === 'vote_average.desc') {
-            return (b.averageRating || 0) - (a.averageRating || 0);
+        // Only apply client-side sorting when searching or merging multiple sources;
+        // preserve TMDB's exact Trending order when browsing Trending without a search query.
+        const shouldPreserveServerOrder =
+          filterState.sortBy === 'trending' && !filterState.query.trim() && selectedTags.length === 0;
+
+        if (!shouldPreserveServerOrder) {
+          if (filterState.sortBy === 'vote_average.desc' && filterState.query.trim()) {
+            const withEnoughVotes = list.filter((m) => (m.voteCount || 0) >= 50);
+            if (withEnoughVotes.length > 0) {
+              list = withEnoughVotes;
+            }
           }
-          if (filterState.sortBy === 'primary_release_date.desc') {
-            return (b.year || 0) - (a.year || 0);
-          }
-          if (filterState.sortBy === 'title.asc') {
-            return a.title.localeCompare(b.title);
-          }
-          const popA = a.popularity ?? a.voteCount ?? 0;
-          const popB = b.popularity ?? b.voteCount ?? 0;
-          if (popB !== popA) return popB - popA;
-          return (b.voteCount || 0) - (a.voteCount || 0);
-        });
+
+          list = [...list].sort((a, b) => {
+            if (filterState.sortBy === 'vote_average.desc') {
+              const ratingDiff = (b.averageRating || 0) - (a.averageRating || 0);
+              if (ratingDiff !== 0) return ratingDiff;
+              return (b.voteCount || 0) - (a.voteCount || 0);
+            }
+            if (filterState.sortBy === 'vote_count.desc') {
+              const votesDiff = (b.voteCount || 0) - (a.voteCount || 0);
+              if (votesDiff !== 0) return votesDiff;
+              return (b.popularity || 0) - (a.popularity || 0);
+            }
+            if (filterState.sortBy === 'primary_release_date.desc') {
+              const dateA = a.releaseDate || `${a.year || 0}-01-01`;
+              const dateB = b.releaseDate || `${b.year || 0}-01-01`;
+              return dateB.localeCompare(dateA);
+            }
+            if (filterState.sortBy === 'title.asc') {
+              return a.title.localeCompare(b.title);
+            }
+            const popA = a.popularity ?? a.voteCount ?? 0;
+            const popB = b.popularity ?? b.voteCount ?? 0;
+            if (popB !== popA) return popB - popA;
+            return (b.voteCount || 0) - (a.voteCount || 0);
+          });
+        }
 
         const pageSlice = list.slice(0, 24);
         setItems(pageSlice);
@@ -229,7 +252,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     if (filterState.minRating > 0) {
       wl = wl.filter((m) => (m.averageRating || 0) >= filterState.minRating);
     }
-    return wl;
+    return [...wl].sort((a, b) => {
+      if (filterState.sortBy === 'vote_average.desc') {
+        return (b.averageRating || 0) - (a.averageRating || 0);
+      }
+      if (filterState.sortBy === 'vote_count.desc') {
+        return (b.voteCount || 0) - (a.voteCount || 0);
+      }
+      if (filterState.sortBy === 'primary_release_date.desc') {
+        return (b.year || 0) - (a.year || 0);
+      }
+      if (filterState.sortBy === 'title.asc') {
+        return a.title.localeCompare(b.title);
+      }
+      return (b.popularity || 0) - (a.popularity || 0);
+    });
   }, [typeFilter, items, getWatchlistMedia, filterState]);
 
   const handleToggleTag = (tag: string) => {
